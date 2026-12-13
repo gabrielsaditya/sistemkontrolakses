@@ -76,9 +76,11 @@ class DeteksiService:
                 size_foto_raw=[hasil['SIZE_FOTO_RAW'] for hasil in list_hasil],
                 size_foto_terdeteksi=[hasil['SIZE_FOTO_TERDETEKSI'] for hasil in list_hasil],
                 keputusan_akses=keputusan_akhir,
-                latensi_request = t1-t0,
-                latensi_inferensi_yolo = t2-t1,
-                latensi_total = t2-t0,    
+
+                latensi_request=round(t1 - t0, 3),
+                latensi_inferensi_yolo=round(t2 - t1, 3),
+                latensi_total=round(t2 - t0, 3),
+
                 pemakaian_cpu=pemakaian_cpu,
                 pemakaian_ram=pemakaian_ram
             )
