@@ -8,6 +8,11 @@ from .api import tambah_route
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from .core.config import setup_storage
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_PATH = BASE_DIR / "deteksi" / "model" / "best.pt"
+
 
 
 #1. KONFIGURASI LOGGING SUPAYA ERROR ATAU DEBUGGING BISA TER TRACE DENGAN BAIK
@@ -19,11 +24,11 @@ async def lifespan_model_inferensi(app: FastAPI):
     setup_storage()
     create_db_and_tables()
     buat_konfigurasi_default()
-    
-    get_inference().load_model_dari_huggingface(
-        repo_id="leeyunjai/yolo11-ppe", 
-        filename="ppe-11x.pt"
-        )
+    get_inference().load_model_dari_lokal(str(MODEL_PATH))
+    # get_inference().load_model_dari_huggingface(
+    #     repo_id="leeyunjai/yolo11-ppe", 
+    #     filename="ppe-11x.pt"
+    #     )
     
     yield
 

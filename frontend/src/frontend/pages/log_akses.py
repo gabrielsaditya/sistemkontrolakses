@@ -119,8 +119,6 @@ except Exception as e:
     st.error(f"Gagal mengambil log: {e}")
 
 # DETAIL LOG
-
-# DETAIL LOG
 with st.expander("Detail Log"):
     try:
         all_logs = request(
