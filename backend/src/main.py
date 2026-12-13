@@ -19,6 +19,7 @@ async def lifespan_model_inferensi(app: FastAPI):
     setup_storage()
     create_db_and_tables()
     buat_konfigurasi_default()
+    
     get_inference().load_model_dari_huggingface(
         repo_id="leeyunjai/yolo11-ppe", 
         filename="ppe-11x.pt"

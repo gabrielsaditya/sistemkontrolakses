@@ -3,6 +3,65 @@ import streamlit as st
 import pandas as pd
 from frontend.api.client import request
 from config import FASTAPI_URL
+from urllib.parse import quote
+import requests
+
+
+
+def tampilkan_foto(judul, data_path):
+    st.subheader(judul)
+
+    if not data_path:
+        st.info(f"Tidak ada {judul.lower()}.")
+        return
+
+    # Path bisa berupa string atau list
+    if isinstance(data_path, str):
+        paths = [data_path]
+    elif isinstance(data_path, list):
+        paths = data_path
+    else:
+        st.warning("Format path foto tidak valid.")
+        return
+
+    paths = [p for p in paths if isinstance(p, str) and p.strip()]
+
+    if not paths:
+        st.info(f"Tidak ada {judul.lower()}.")
+        return
+
+    cols = st.columns(min(len(paths), 2))
+
+    for i, path in enumerate(paths):
+        encoded_path = quote(path.lstrip("/"), safe="")
+
+        image_url = (
+            f"{FASTAPI_URL.rstrip('/')}/logs/storage/{encoded_path}"
+        )
+
+        with cols[i % len(cols)]:
+            st.caption(f"{judul} {i + 1}")
+
+            try:
+                response = requests.get(
+                    image_url,
+                    headers={
+                        "Authorization": f"Bearer {token}"
+                    },
+                    timeout=20
+                )
+
+                response.raise_for_status()
+
+                st.image(
+                    response.content,
+                    use_container_width=True
+                )
+
+            except requests.exceptions.RequestException as e:
+                st.error(f"Gagal mengambil foto: {e}")
+
+
 
 st.title("Log Akses")
 token = st.session_state.token
@@ -60,6 +119,8 @@ except Exception as e:
     st.error(f"Gagal mengambil log: {e}")
 
 # DETAIL LOG
+
+# DETAIL LOG
 with st.expander("Detail Log"):
     try:
         all_logs = request(
@@ -80,46 +141,24 @@ with st.expander("Detail Log"):
 
             st.json(selected)
 
-            st.subheader("Foto Raw")
-            raw_images = selected.get("path_gambar_raw", [])
-
-            if raw_images:
-                st.image(
-                    [
-                        f"{FASTAPI_URL}/deteksi/storage/{path}"
-                        for path in raw_images
-                    ],
-                    caption=[
-                        f"Foto Raw {i + 1}"
-                        for i in range(len(raw_images))
-                    ],
-                    use_container_width=True
-                )
-            else:
-                st.info("Tidak ada foto raw.")
-
-            st.subheader("Foto Hasil Deteksi")
-            detected_images = selected.get(
-                "path_gambar_terdeteksi", []
+            # FOTO RAW
+            tampilkan_foto(
+                "Foto Raw",
+                selected.get("path_gambar_raw")
             )
 
-            if detected_images:
-                st.image(
-                    [
-                        f"{FASTAPI_URL}/deteksi/storage/{path}"
-                        for path in detected_images
-                    ],
-                    caption=[
-                        f"Foto Annotated {i + 1}"
-                        for i in range(len(detected_images))
-                    ],
-                    use_container_width=True
-                )
-            else:
-                st.info("Tidak ada foto hasil deteksi.")
+            # FOTO HASIL DETEKSI
+            tampilkan_foto(
+                "Foto Hasil Deteksi",
+                selected.get("path_gambar_terdeteksi")
+            )
+
+        else:
+            st.info("Belum ada data log.")
 
     except Exception as e:
-        st.error(str(e))
+        st.error(f"Gagal menampilkan detail log: {e}")
+
 
 # EDIT LOG
 with st.expander("Edit Log"):
