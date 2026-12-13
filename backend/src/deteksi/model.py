@@ -26,8 +26,7 @@ class Konfigurasi(SQLModel):
 
 class DeteksiRequest(SQLModel):
     device_id: str 
-    uid_rfid: str 
-    latensi_request: float = Field(default_factory=time.perf_counter)    
+    uid_rfid: str    
 
 class DeteksiResponse(SQLModel):
     keputusan_akses: bool
