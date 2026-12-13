@@ -39,7 +39,7 @@ class DeteksiService:
     
     async def deteksi_gambar(self, images, form: DeteksiRequest):
         #1. timestamp esp
-        t0 = form.latensi_request
+        t0 = form.latensi_request /1000
         log_id = uuid.uuid4()
         
         alamat_foto_raw = ALAMAT_STORAGE / "raw" / str(log_id)
