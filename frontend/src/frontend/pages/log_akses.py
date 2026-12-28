@@ -207,6 +207,7 @@ with st.expander("Edit Log"):
     except Exception as e:
         st.error(f"Gagal edit log: {e}")
 # DELETE LOG
+# DELETE LOG
 with st.expander("Hapus Log"):
     try:
         all_logs = request(
@@ -226,15 +227,16 @@ with st.expander("Hapus Log"):
                 key="delete_log"
             )
 
-            confirm = st.checkbox("Saya yakin ingin menghapus log")
+            confirm = st.checkbox(
+                "Saya yakin ingin menghapus log"
+            )
 
             if st.button("Hapus Log", type="primary"):
                 if confirm:
                     request(
                         "DELETE",
                         f"/logs/{selected_delete['id']}",
-                        token=token,
-                        params={"id_log": selected_delete["id"]}
+                        token=token
                     )
 
                     st.success("Log berhasil dihapus")
@@ -244,4 +246,3 @@ with st.expander("Hapus Log"):
 
     except Exception as e:
         st.error(f"Gagal hapus log: {e}")
-
