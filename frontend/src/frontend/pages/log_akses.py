@@ -1,11 +1,13 @@
 
 import streamlit as st
 import pandas as pd
+import requests
+import io
+
+from urllib.parse import quote
+from st_aggrid import AgGrid, GridOptionsBuilder, JsCode
 from frontend.api.client import request
 from config import FASTAPI_URL
-from urllib.parse import quote
-import requests
-
 
 
 def tampilkan_foto(judul, data_path):
@@ -15,12 +17,9 @@ def tampilkan_foto(judul, data_path):
         st.info(f"Tidak ada {judul.lower()}.")
         return
 
-    # Path bisa berupa string atau list
-    if isinstance(data_path, str):
-        paths = [data_path]
-    elif isinstance(data_path, list):
-        paths = data_path
-    else:
+    paths = [data_path] if isinstance(data_path, str) else data_path
+
+    if not isinstance(paths, list):
         st.warning("Format path foto tidak valid.")
         return
 
@@ -34,10 +33,7 @@ def tampilkan_foto(judul, data_path):
 
     for i, path in enumerate(paths):
         encoded_path = quote(path.lstrip("/"), safe="")
-
-        image_url = (
-            f"{FASTAPI_URL.rstrip('/')}/logs/storage/{encoded_path}"
-        )
+        image_url = f"{FASTAPI_URL.rstrip('/')}/logs/storage/{encoded_path}"
 
         with cols[i % len(cols)]:
             st.caption(f"{judul} {i + 1}")
@@ -45,23 +41,14 @@ def tampilkan_foto(judul, data_path):
             try:
                 response = requests.get(
                     image_url,
-                    headers={
-                        "Authorization": f"Bearer {token}"
-                    },
+                    headers={"Authorization": f"Bearer {token}"},
                     timeout=20
                 )
-
                 response.raise_for_status()
-
-                st.image(
-                    response.content,
-                    use_container_width=True
-                )
+                st.image(response.content, use_container_width=True)
 
             except requests.exceptions.RequestException as e:
                 st.error(f"Gagal mengambil foto: {e}")
-
-
 
 
 st.title("Log Akses")
@@ -84,6 +71,7 @@ if "selected_log" not in st.session_state:
 if "aksi_log" not in st.session_state:
     st.session_state.aksi_log = None
 
+
 try:
     logs = request(
         "GET",
@@ -100,36 +88,152 @@ try:
 
     if logs:
         df = pd.DataFrame(logs)
-        st.dataframe(df, use_container_width=True, hide_index=True)
 
-        st.caption("Aksi setiap log")
+        # KOLOM AKSI
+        df["_aksi"] = ""
 
-        for log in logs:
-            col1, col2, col3, col4 = st.columns([5, 1, 1, 1])
+        action_renderer = JsCode("""
+            class ActionRenderer {
+                init(params) {
+                    this.params = params;
+                    this.eGui = document.createElement('div');
 
-            with col1:
-                st.write(
-                    f"**{log['nama_pekerja']}** - {log['tanggal_akses']}"
+                    this.eGui.innerHTML = `
+                        <div style="
+                            display:flex;
+                            gap:6px;
+                            align-items:center;
+                            height:100%;
+                        ">
+                            <button data-action="detail"
+                                style="cursor:pointer">Detail</button>
+
+                            <button data-action="edit"
+                                style="cursor:pointer">Edit</button>
+
+                            <button data-action="delete"
+                                style="cursor:pointer">Hapus</button>
+                        </div>
+                    `;
+
+                    this.clickHandler = (event) => {
+                        const button = event.target.closest('button');
+
+                        if (!button) return;
+
+                        event.stopPropagation();
+
+                        params.node.setDataValue(
+                            '_aksi',
+                            button.dataset.action
+                        );
+                    };
+
+                    this.eGui.addEventListener(
+                        'click',
+                        this.clickHandler
+                    );
+                }
+
+                getGui() {
+                    return this.eGui;
+                }
+
+                refresh() {
+                    return true;
+                }
+
+                destroy() {
+                    this.eGui.removeEventListener(
+                        'click',
+                        this.clickHandler
+                    );
+                }
+            }
+        """)
+
+        gb = GridOptionsBuilder.from_dataframe(df)
+
+        gb.configure_default_column(
+            sortable=True,
+            filter=True,
+            resizable=True,
+            editable=False
+        )
+
+        gb.configure_column(
+            "_aksi",
+            headerName="Aksi",
+            cellRenderer=action_renderer,
+            editable=False,
+            sortable=False,
+            filter=False,
+            width=230,
+            pinned="right"
+        )
+
+        grid_options = gb.build()
+
+        grid_response = AgGrid(
+            df,
+            gridOptions=grid_options,
+            height=400,
+            theme="streamlit",
+            allow_unsafe_jscode=True,
+            update_on=["cellValueChanged"],
+            fit_columns_on_grid_load=True,
+            key="log_access_grid"
+        )
+
+        # EXPORT
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.download_button(
+                "Export CSV",
+                data=df.drop(columns=["_aksi"]).to_csv(index=False),
+                file_name="log_akses.csv",
+                mime="text/csv"
+            )
+
+        with col2:
+            output = io.BytesIO()
+
+            with pd.ExcelWriter(output, engine="openpyxl") as writer:
+                df.drop(columns=["_aksi"]).to_excel(
+                    writer,
+                    index=False,
+                    sheet_name="Log Akses"
                 )
 
-            with col2:
-                if st.button("Detail", key=f"detail_{log['id']}"):
-                    st.session_state.selected_log = log
-                    st.session_state.aksi_log = "detail"
-                    st.rerun()
+            st.download_button(
+                "Export Excel",
+                data=output.getvalue(),
+                file_name="log_akses.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
 
-            with col3:
-                if st.button("Edit", key=f"edit_{log['id']}"):
-                    st.session_state.selected_log = log
-                    st.session_state.aksi_log = "edit"
-                    st.rerun()
+        # DETEKSI AKSI DARI BARIS
+        grid_data = grid_response.data
 
-            with col4:
-                if st.button("Hapus", key=f"hapus_{log['id']}"):
-                    st.session_state.selected_log = log
-                    st.session_state.aksi_log = "delete"
-                    st.rerun()
+        if isinstance(grid_data, pd.DataFrame):
+            clicked = grid_data[grid_data["_aksi"].isin(
+                ["detail", "edit", "delete"]
+            )]
 
+            if not clicked.empty:
+                row = clicked.iloc[-1].to_dict()
+
+                st.session_state.selected_log = next(
+                    (log for log in logs if log["id"] == row["id"]),
+                    None
+                )
+
+                st.session_state.aksi_log = row["_aksi"]
+
+                st.rerun()
+
+        # PAGINATION
         col1, col2 = st.columns(2)
 
         with col1:
@@ -154,13 +258,12 @@ except Exception as e:
     st.error(f"Gagal mengambil log: {e}")
 
 
-# AREA DETAIL, EDIT, DELETE
+# AREA DETAIL / EDIT / DELETE
 
 selected = st.session_state.selected_log
 aksi = st.session_state.aksi_log
 
 if selected and aksi:
-
     st.divider()
 
     if aksi == "detail":
@@ -180,20 +283,23 @@ if selected and aksi:
     elif aksi == "edit":
         st.subheader("Edit Log")
 
-        with st.form("update_log"):
+        with st.form(f"update_log_{selected['id']}"):
             uid = st.text_input(
                 "RFID UID",
-                value=selected["uid_rfid"]
+                value=selected["uid_rfid"],
+                key=f"uid_{selected['id']}"
             )
 
             nama = st.text_input(
                 "Nama Pekerja",
-                value=selected["nama_pekerja"]
+                value=selected["nama_pekerja"],
+                key=f"nama_{selected['id']}"
             )
 
             keputusan = st.checkbox(
                 "Akses diterima",
-                value=selected["keputusan_akses"]
+                value=selected["keputusan_akses"],
+                key=f"keputusan_{selected['id']}"
             )
 
             if st.form_submit_button("Update"):
