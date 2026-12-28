@@ -206,7 +206,6 @@ with st.expander("Edit Log"):
 
     except Exception as e:
         st.error(f"Gagal edit log: {e}")
-
 # DELETE LOG
 with st.expander("Hapus Log"):
     try:
@@ -234,8 +233,10 @@ with st.expander("Hapus Log"):
                     request(
                         "DELETE",
                         f"/logs/{selected_delete['id']}",
-                        token=token
+                        token=token,
+                        params={"id_log": selected_delete["id"]}
                     )
+
                     st.success("Log berhasil dihapus")
                     st.rerun()
                 else:
@@ -243,3 +244,4 @@ with st.expander("Hapus Log"):
 
     except Exception as e:
         st.error(f"Gagal hapus log: {e}")
+
