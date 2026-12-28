@@ -61,8 +61,6 @@ def tampilkan_foto(judul, data_path):
             except requests.exceptions.RequestException as e:
                 st.error(f"Gagal mengambil foto: {e}")
 
-
-
 st.title("Log Akses")
 token = st.session_state.token
 
@@ -76,6 +74,12 @@ with col2:
 
 if "log_offset" not in st.session_state:
     st.session_state.log_offset = 0
+
+if "selected_log" not in st.session_state:
+    st.session_state.selected_log = None
+
+if "aksi_log" not in st.session_state:
+    st.session_state.aksi_log = None
 
 try:
     logs = request(
@@ -92,8 +96,36 @@ try:
     st.subheader(f"Data Log ({len(logs)})")
 
     if logs:
-        df = pd.DataFrame(logs)
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        for log in logs:
+            col_data, col_detail, col_edit, col_delete = st.columns(
+                [6, 1, 1, 1]
+            )
+
+            with col_data:
+                st.write(
+                    f"**{log['nama_pekerja']}**  \n"
+                    f"{log['uid_rfid']} | {log['tanggal_akses']}"
+                )
+
+            with col_detail:
+                if st.button("👁️", key=f"detail_{log['id']}"):
+                    st.session_state.selected_log = log
+                    st.session_state.aksi_log = "detail"
+                    st.rerun()
+
+            with col_edit:
+                if st.button("✏️", key=f"edit_{log['id']}"):
+                    st.session_state.selected_log = log
+                    st.session_state.aksi_log = "edit"
+                    st.rerun()
+
+            with col_delete:
+                if st.button("🗑️", key=f"delete_{log['id']}"):
+                    st.session_state.selected_log = log
+                    st.session_state.aksi_log = "delete"
+                    st.rerun()
+
+            st.divider()
 
         col1, col2 = st.columns(2)
 
@@ -118,82 +150,44 @@ try:
 except Exception as e:
     st.error(f"Gagal mengambil log: {e}")
 
-# DETAIL LOG
-with st.expander("Detail Log"):
-    try:
-        all_logs = request(
-            "GET",
-            "/logs/",
-            token=token,
-            params={"offset": 0, "limit": 1000}
+
+# AREA AKSI LOG
+selected = st.session_state.selected_log
+aksi = st.session_state.aksi_log
+
+if selected and aksi:
+    st.divider()
+
+    if aksi == "detail":
+        st.subheader("Detail Log")
+        st.json(selected)
+
+        tampilkan_foto("Foto Raw", selected.get("path_gambar_raw"))
+        tampilkan_foto(
+            "Foto Hasil Deteksi",
+            selected.get("path_gambar_terdeteksi")
         )
 
-        if all_logs:
-            selected = st.selectbox(
-                "Pilih log",
-                all_logs,
-                format_func=lambda log: (
-                    f"{log['nama_pekerja']} - {log['tanggal_akses']}"
-                )
+    elif aksi == "edit":
+        st.subheader("Edit Log")
+
+        with st.form("update_log"):
+            uid = st.text_input(
+                "RFID UID", value=selected["uid_rfid"]
+            )
+            nama = st.text_input(
+                "Nama Pekerja", value=selected["nama_pekerja"]
+            )
+            keputusan = st.checkbox(
+                "Akses diterima",
+                value=selected["keputusan_akses"]
             )
 
-            st.json(selected)
-
-            # FOTO RAW
-            tampilkan_foto(
-                "Foto Raw",
-                selected.get("path_gambar_raw")
-            )
-
-            # FOTO HASIL DETEKSI
-            tampilkan_foto(
-                "Foto Hasil Deteksi",
-                selected.get("path_gambar_terdeteksi")
-            )
-
-        else:
-            st.info("Belum ada data log.")
-
-    except Exception as e:
-        st.error(f"Gagal menampilkan detail log: {e}")
-
-
-# EDIT LOG
-with st.expander("Edit Log"):
-    try:
-        all_logs = request(
-            "GET",
-            "/logs/",
-            token=token,
-            params={"offset": 0, "limit": 1000}
-        )
-
-        if all_logs:
-            selected_edit = st.selectbox(
-                "Pilih log untuk diedit",
-                all_logs,
-                format_func=lambda log: (
-                    f"{log['nama_pekerja']} - {log['tanggal_akses']}"
-                ),
-                key="edit_log"
-            )
-
-            with st.form("update_log"):
-                uid = st.text_input(
-                    "RFID UID", value=selected_edit["uid_rfid"]
-                )
-                nama = st.text_input(
-                    "Nama Pekerja", value=selected_edit["nama_pekerja"]
-                )
-                keputusan = st.checkbox(
-                    "Akses diterima",
-                    value=selected_edit["keputusan_akses"]
-                )
-
-                if st.form_submit_button("Update"):
+            if st.form_submit_button("Update"):
+                try:
                     request(
                         "PATCH",
-                        f"/logs/{selected_edit['id']}",
+                        f"/logs/{selected['id']}",
                         token=token,
                         json={
                             "uid_rfid": uid,
@@ -201,48 +195,43 @@ with st.expander("Edit Log"):
                             "keputusan_akses": keputusan
                         }
                     )
+
                     st.success("Log berhasil diperbarui")
+                    st.session_state.selected_log = None
+                    st.session_state.aksi_log = None
                     st.rerun()
 
-    except Exception as e:
-        st.error(f"Gagal edit log: {e}")
-# DELETE LOG
-# DELETE LOG
-with st.expander("Hapus Log"):
-    try:
-        all_logs = request(
-            "GET",
-            "/logs/",
-            token=token,
-            params={"offset": 0, "limit": 1000}
+                except Exception as e:
+                    st.error(f"Gagal edit log: {e}")
+
+    elif aksi == "delete":
+        st.subheader("Hapus Log")
+
+        st.warning(
+            f"Yakin ingin menghapus log milik {selected['nama_pekerja']}?"
         )
 
-        if all_logs:
-            selected_delete = st.selectbox(
-                "Pilih log untuk dihapus",
-                all_logs,
-                format_func=lambda log: (
-                    f"{log['nama_pekerja']} - {log['tanggal_akses']}"
-                ),
-                key="delete_log"
-            )
+        col1, col2 = st.columns(2)
 
-            confirm = st.checkbox(
-                "Saya yakin ingin menghapus log"
-            )
-
-            if st.button("Hapus Log", type="primary"):
-                if confirm:
+        with col1:
+            if st.button("Ya, Hapus", type="primary"):
+                try:
                     request(
                         "DELETE",
-                        f"/logs/{selected_delete['id']}",
+                        f"/logs/{selected['id']}",
                         token=token
                     )
 
                     st.success("Log berhasil dihapus")
+                    st.session_state.selected_log = None
+                    st.session_state.aksi_log = None
                     st.rerun()
-                else:
-                    st.warning("Konfirmasi penghapusan terlebih dahulu")
 
-    except Exception as e:
-        st.error(f"Gagal hapus log: {e}")
+                except Exception as e:
+                    st.error(f"Gagal hapus log: {e}")
+
+        with col2:
+            if st.button("Batal"):
+                st.session_state.selected_log = None
+                st.session_state.aksi_log = None
+                st.rerun()
