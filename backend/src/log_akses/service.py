@@ -1,7 +1,7 @@
 from ..entities.log_akses import TabelLogAkses
 from ..entities.pekerja import Pekerja
 from ..core.db import SessionDep
-from sqlmodel import select, or_
+from sqlmodel import select, or_, delete
 from .model import CreateLog, ReadLog, UpdateLog
 from fastapi import HTTPException
 import uuid
@@ -133,4 +133,24 @@ class LogAksesService:
             raise HTTPException(
                 status_code=500,
                 detail=f"GAGAL DELETE LOG: {e}"
+            )
+    def delete_all_log(self):
+        try:
+            query = delete(TabelLogAkses)
+            self.session.exec(query)
+            self.session.commit()
+
+            return {
+            "deleted": True,
+            "Status": "Success"
+            }
+        except HTTPException:
+            self.session.rollback()
+            raise
+
+        except Exception as e:
+            self.session.rollback()
+            raise HTTPException(
+                status_code=500,
+                detail=f'GAGAL DELETE SEMUA LOG: {e}'
             )

@@ -34,6 +34,10 @@ def delete_log(session: SessionDep, id_log: uuid.UUID):
     servis = LogAksesService(session)
     return servis.delete_log(id_log)
 
+@router.delete("/", status_code=status.HTTP_200_OK)
+def delete_all_log(session: SessionDep):
+    servis = LogAksesService(session)
+    return servis.delete_all_log()
 #endpoint storage supaya frontend bisa mudah akses foto
 @router.get("/storage/{file_path:path}")
 def lihat_foto(file_path: str):

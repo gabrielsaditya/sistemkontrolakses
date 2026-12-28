@@ -29,7 +29,6 @@ async def lifespan_model_inferensi(app: FastAPI):
     #     repo_id="Hexmon/vyra-yolo-ppe-detection", 
     #     filename="best.pt"
     #     )
-    
     yield
 
 #4. INISIALISASI SERVER BACKEND
