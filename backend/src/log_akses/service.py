@@ -109,18 +109,28 @@ class LogAksesService:
         except Exception as e:
             raise HTTPException(500, 'GAGAL MENCARI LOG BY ID')
         
-    def delete_log(self, id_pekerja: uuid.UUID):
-        try:
-            log = self.session.get(TabelLogAkses, id)
+def delete_log(self, id_log: uuid.UUID):
+    try:
+        log = self.session.get(TabelLogAkses, id_log)
 
-            if not log:
-                raise HTTPException(
-                    status_code=404,
-                    detail="LOG TIDAK DITEMUKAN"
-                )
-            self.session.delete(log)
-            self.session.commit()
-            self.session.refresh()
-        except Exception as e:
-            self.session.rollback()
-            raise HTTPException(500, 'GAGAL MELAKUKAN DELETE LOG')
+        if log is None:
+            raise HTTPException(404, "LOG TIDAK DITEMUKAN")
+
+        self.session.delete(log)
+        self.session.commit()
+
+        return {
+            "deleted": True,
+            "status": "Success"
+        }
+
+    except HTTPException:
+        self.session.rollback()
+        raise
+
+    except Exception as e:
+        self.session.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"GAGAL DELETE LOG: {e}"
+        )
