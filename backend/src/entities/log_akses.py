@@ -15,6 +15,11 @@ class TabelLogAkses(SQLModel, table=True):
         foreign_key="pekerja.id",
         ondelete="RESTRICT"
     )
+    id_sesi: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="pengujian.id",
+        ondelete="SET NULL"
+    )
     uid_rfid: str
     nama_pekerja: str
     tanggal_akses: datetime = Field(
@@ -52,7 +57,9 @@ class TabelLogAkses(SQLModel, table=True):
 
     pekerja: "Pekerja" = Relationship(back_populates="log_akses")
 
-
+    sesi: "SesiPengujian" = Relationship(
+        back_populates="log_akses"
+    )
     #indexing
     __table_args__ = (
         
