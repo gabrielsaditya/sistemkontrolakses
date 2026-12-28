@@ -29,7 +29,7 @@ def edit_logs(session: SessionDep, id_log: uuid.UUID,form: UpdateLog):
     servis = LogAksesService(session)
     return servis.edit_log(id_log, form)
 
-@router.delete("/{id_lod}", status_code=status.HTTP_200_OK)
+@router.delete("/{id_log}", status_code=status.HTTP_200_OK)
 def delete_log(session: SessionDep, id_log: uuid.UUID):
     servis = LogAksesService(session)
     return servis.delete_log(id_log)
