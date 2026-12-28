@@ -100,3 +100,53 @@ class PengujianService:
         except Exception:
             self.session.rollback()
             raise HTTPException(500, "GAGAL MENGAKHIRI SESI")
+    def delete_sesi(self, id: uuid.UUID):
+        try:
+            sesi = self.session.get(SesiPengujian, id)
+
+            if not sesi:
+                raise HTTPException(400, "SESI TIDAK ADA")
+
+            if sesi.status == "aktif":
+                raise HTTPException(400, "SESI SEDANG AKTIF")
+
+            self.session.delete(sesi)
+            self.session.commit()
+
+            return {
+                "deleted": True,
+                "status": "Success"
+            }
+
+        except HTTPException:
+            self.session.rollback()
+            raise
+
+        except Exception as e:
+            self.session.rollback
+            raise HTTPException(
+                status_code=500,
+                detail=f"GAGAL DELETE SESI: {e}"
+            )
+
+    def delete_all_sesi(self):
+        try:
+            query = delete(SesiPengujian)
+            self.session.exec(query)
+            self.session.commit()
+
+            return {
+                "deleted": True,
+                "Status": "Success"
+            }
+
+        except HTTPException:
+            self.session.rollback()
+            raise
+        
+        except Exception as e:
+            self.session.rollback()
+            raise HTTPException(
+                status_code=500,
+                detail=f"GAGAL DELETE SEMUA SESI: {e}"
+            )
