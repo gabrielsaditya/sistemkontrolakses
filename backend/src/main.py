@@ -26,8 +26,8 @@ async def lifespan_model_inferensi(app: FastAPI):
     buat_konfigurasi_default()
     #get_inference().load_model_dari_lokal(str(MODEL_PATH))
     get_inference().load_model_dari_huggingface(
-        repo_id="leeyunjai/yolo11-ppe", 
-        filename="ppe-11x.pt"
+        repo_id="Hexmon/vyra-yolo-ppe-detection", 
+        filename="best.pt"
         )
     
     yield
