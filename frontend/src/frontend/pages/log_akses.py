@@ -61,6 +61,9 @@ def tampilkan_foto(judul, data_path):
             except requests.exceptions.RequestException as e:
                 st.error(f"Gagal mengambil foto: {e}")
 
+
+
+
 st.title("Log Akses")
 token = st.session_state.token
 
@@ -96,36 +99,36 @@ try:
     st.subheader(f"Data Log ({len(logs)})")
 
     if logs:
-        for log in logs:
-            col_data, col_detail, col_edit, col_delete = st.columns(
-                [6, 1, 1, 1]
-            )
+        df = pd.DataFrame(logs)
+        st.dataframe(df, use_container_width=True, hide_index=True)
 
-            with col_data:
+        st.caption("Aksi setiap log")
+
+        for log in logs:
+            col1, col2, col3, col4 = st.columns([5, 1, 1, 1])
+
+            with col1:
                 st.write(
-                    f"**{log['nama_pekerja']}**  \n"
-                    f"{log['uid_rfid']} | {log['tanggal_akses']}"
+                    f"**{log['nama_pekerja']}** - {log['tanggal_akses']}"
                 )
 
-            with col_detail:
-                if st.button("👁️", key=f"detail_{log['id']}"):
+            with col2:
+                if st.button("Detail", key=f"detail_{log['id']}"):
                     st.session_state.selected_log = log
                     st.session_state.aksi_log = "detail"
                     st.rerun()
 
-            with col_edit:
-                if st.button("✏️", key=f"edit_{log['id']}"):
+            with col3:
+                if st.button("Edit", key=f"edit_{log['id']}"):
                     st.session_state.selected_log = log
                     st.session_state.aksi_log = "edit"
                     st.rerun()
 
-            with col_delete:
-                if st.button("🗑️", key=f"delete_{log['id']}"):
+            with col4:
+                if st.button("Hapus", key=f"hapus_{log['id']}"):
                     st.session_state.selected_log = log
                     st.session_state.aksi_log = "delete"
                     st.rerun()
-
-            st.divider()
 
         col1, col2 = st.columns(2)
 
@@ -151,18 +154,24 @@ except Exception as e:
     st.error(f"Gagal mengambil log: {e}")
 
 
-# AREA AKSI LOG
+# AREA DETAIL, EDIT, DELETE
+
 selected = st.session_state.selected_log
 aksi = st.session_state.aksi_log
 
 if selected and aksi:
+
     st.divider()
 
     if aksi == "detail":
         st.subheader("Detail Log")
         st.json(selected)
 
-        tampilkan_foto("Foto Raw", selected.get("path_gambar_raw"))
+        tampilkan_foto(
+            "Foto Raw",
+            selected.get("path_gambar_raw")
+        )
+
         tampilkan_foto(
             "Foto Hasil Deteksi",
             selected.get("path_gambar_terdeteksi")
@@ -173,11 +182,15 @@ if selected and aksi:
 
         with st.form("update_log"):
             uid = st.text_input(
-                "RFID UID", value=selected["uid_rfid"]
+                "RFID UID",
+                value=selected["uid_rfid"]
             )
+
             nama = st.text_input(
-                "Nama Pekerja", value=selected["nama_pekerja"]
+                "Nama Pekerja",
+                value=selected["nama_pekerja"]
             )
+
             keputusan = st.checkbox(
                 "Akses diterima",
                 value=selected["keputusan_akses"]
@@ -208,7 +221,7 @@ if selected and aksi:
         st.subheader("Hapus Log")
 
         st.warning(
-            f"Yakin ingin menghapus log milik {selected['nama_pekerja']}?"
+            f"Yakin ingin menghapus log {selected['nama_pekerja']}?"
         )
 
         col1, col2 = st.columns(2)
