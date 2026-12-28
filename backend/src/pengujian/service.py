@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from datetime import datetime, timezone
 import uuid
 from .model import CreateSesi
+from sqlmodel import select, or_, delete
 
 
 class PengujianService:
@@ -143,7 +144,7 @@ class PengujianService:
         except HTTPException:
             self.session.rollback()
             raise
-        
+
         except Exception as e:
             self.session.rollback()
             raise HTTPException(
