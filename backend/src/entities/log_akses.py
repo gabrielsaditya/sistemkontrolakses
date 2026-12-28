@@ -57,7 +57,7 @@ class TabelLogAkses(SQLModel, table=True):
 
     pekerja: "Pekerja" = Relationship(back_populates="log_akses")
 
-    sesi: "SesiPengujian" = Relationship(
+    sesi: "SesiPengujian | None" = Relationship(
         back_populates="log_akses"
     )
     #indexing
