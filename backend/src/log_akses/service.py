@@ -110,10 +110,17 @@ class LogAksesService:
             raise HTTPException(500, 'GAGAL MENCARI LOG BY ID')
         
     def delete_log(self, id_pekerja: uuid.UUID):
-        log = self.get_by_id(id_pekerja)
         try:
+            log = self.session.get(TabelLogAkses, id)
+
+            if not log:
+                raise HTTPException(
+                    status_code=404,
+                    detail="LOG TIDAK DITEMUKAN"
+                )
             self.session.delete(log)
             self.session.commit()
             self.session.refresh()
         except Exception as e:
+            self.session.rollback()
             raise HTTPException(500, 'GAGAL MELAKUKAN DELETE LOG')
