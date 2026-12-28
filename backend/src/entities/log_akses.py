@@ -3,6 +3,7 @@ from sqlalchemy import Column, JSON, Index, text
 from datetime import datetime, timezone
 import uuid
 from typing import TYPE_CHECKING
+from ..entities import SesiPengujian
 
 if TYPE_CHECKING:
     from ..entities.pekerja import Pekerja
