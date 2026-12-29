@@ -8,7 +8,7 @@ pages = [
     st.Page("pages/log_akses.py", title="Log Akses", icon="📋"),
     st.Page("pages/konfigurasi.py", title="Konfigurasi Deteksi", icon="⚙️"),
     st.Page("pages/devices.py", title="List Device", icon="📱"),
-    st.Page("pages/manual_test.py", title='Manual Test', icon="📸")
+    st.Page("pages/manual_test.py", title='Manual Test', icon="📸"),
     st.Page("pages/pengujian.py", title='Pengujian', icon="🙌")
 ]
 
