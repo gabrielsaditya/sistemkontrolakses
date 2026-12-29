@@ -21,6 +21,7 @@ class CreateLog(SQLModel):
 class ReadLog(SQLModel):
     id: uuid.UUID
     id_pekerja: uuid.UUID
+    id_sesi: uuid.UUID
     uid_rfid: str
     nama_pekerja: str
     tanggal_akses: datetime
