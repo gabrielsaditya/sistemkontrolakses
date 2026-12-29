@@ -13,7 +13,7 @@ class LogAksesService:
 
     def create_log(self, form: CreateLog):
         try:
-            log = self.session.exec(select(TabelLogAkses).where(form.uid_rfid == form.uid_rfid))
+            log = self.session.exec(select(TabelLogAkses).where(TabelLogAkses.uid_rfid == form.uid_rfid))
             if log:
                 raise HTTPException(404, 'LOG SUDAH ADA DI DATABASE')
             new_log = TabelLogAkses.model_validate(form)
