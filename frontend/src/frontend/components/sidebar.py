@@ -17,6 +17,7 @@ def render_sidebar():
         st.page_link("pages/konfigurasi.py", label="Konfigurasi Deteksi", icon="⚙️")
         st.page_link("pages/devices.py", label="Device Status", icon="📱")
         st.page_link("pages/manual_test.py", label="Manual Test", icon="📸")
+        st.page_link("pages/pengujian.py", label="Pengujian", icon="🙌")
 
         st.markdown("""
             <style>
