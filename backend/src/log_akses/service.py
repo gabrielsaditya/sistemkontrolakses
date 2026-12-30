@@ -26,7 +26,7 @@ class LogAksesService:
             raise
         except Exception as e:
             self.session.rollback()
-            raise HTTPException(500, 'GAGAL CREATE LOG')
+            raise HTTPException(500, f'GAGAL CREATE LOG: {e}')
 
 
     def read_log(
@@ -93,7 +93,7 @@ class LogAksesService:
             raise
         except Exception as e:
             self.session.rollback()
-            raise HTTPException(500, 'GAGAL MELAKUKAN EDIT LOG')
+            raise HTTPException(500, f'GAGAL MELAKUKAN EDIT LOG: {e}')
         
     def get_by_id(self, id_pekerja: uuid.UUID):
         try:
@@ -107,7 +107,7 @@ class LogAksesService:
         except HTTPException:
             raise
         except Exception as e:
-            raise HTTPException(500, 'GAGAL MENCARI LOG BY ID')
+            raise HTTPException(500, f'GAGAL MENCARI LOG BY ID: {e}')
         
     def delete_log(self, id_log: uuid.UUID):
         try:
