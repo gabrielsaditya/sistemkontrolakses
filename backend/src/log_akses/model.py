@@ -1,6 +1,7 @@
 from sqlmodel import SQLModel
 import uuid
 from datetime import datetime
+from pydantic import ConfigDict
 
 class CreateLog(SQLModel):
     uid_rfid: str
@@ -19,6 +20,7 @@ class CreateLog(SQLModel):
     pemakaian_ram: float 
 
 class ReadLog(SQLModel):
+    model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     id_pekerja: uuid.UUID
     id_sesi: uuid.UUID | None = None
